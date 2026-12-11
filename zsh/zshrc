@@ -1,0 +1,40 @@
+typeset -U path fpath
+if [[ -z ${ZSH:-} || $ZSH == /nix/store/* ]]; then ZSH="$HOME/.oh-my-zsh"; fi
+ZSH_CACHE_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh
+plugins=(git brew bun npm pyenv gcloud golang)
+ZSH_THEME=""
+if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
+  source "$ZSH/oh-my-zsh.sh"
+else
+  autoload -Uz compinit
+  compinit
+fi
+if [[ -s "$NVM_DIR/nvm.sh" ]]; then source "$NVM_DIR/nvm.sh"; fi
+if [[ -s "$NVM_DIR/bash_completion" ]]; then source "$NVM_DIR/bash_completion"; fi
+if (( $+commands[go] )); then
+  if go_path=$(GOTOOLCHAIN=local go env GOPATH) && [[ -n "$go_path" ]]; then
+    path+=("$go_path/bin")
+  fi
+  unset go_path
+fi
+if (( $+commands[zoxide] )); then eval "$(zoxide init zsh --cmd cd)"; fi
+HISTSIZE=50000
+SAVEHIST=50000
+HISTFILE="$ZDOTDIR/.zsh_history"
+setopt HIST_FCNTL_LOCK APPEND_HISTORY EXTENDED_HISTORY HIST_EXPIRE_DUPS_FIRST \
+  HIST_FIND_NO_DUPS HIST_IGNORE_ALL_DUPS HIST_IGNORE_DUPS HIST_IGNORE_SPACE \
+  HIST_SAVE_NO_DUPS SHARE_HISTORY NO_AUTO_CD
+if [[ $options[zle] = on ]] && (( $+commands[fzf] )); then source <(fzf --zsh); fi
+if [[ $TERM != dumb ]] && (( $+commands[starship] )); then eval "$(starship init zsh)"; fi
+ZSH_AUTOSUGGEST_STRATEGY=(history)
+for plugin in zsh-autosuggestions zsh-syntax-highlighting zsh-history-substring-search; do
+  file="/opt/homebrew/share/$plugin/$plugin.zsh"
+  [[ -r "$file" ]] && source "$file"
+done
+unset plugin file
+if (( $+functions[history-substring-search-up] )); then
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+fi
+source "${${(%):-%x}:A:h}/project-functions.zsh"
+[[ -r "$ZDOTDIR/local.zsh" ]] && source "$ZDOTDIR/local.zsh"

@@ -1,0 +1,21 @@
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+if (( $+commands[pyenv] )); then
+  eval "$(pyenv init --path)"
+fi
+typeset -U path
+# Remove stale Nix profile paths from ordinary shells. Explicit development
+# environments may still provide their own PATH.
+if [[ -z ${IN_NIX_SHELL:-} && -z ${DIRENV_DIR:-} ]]; then
+  cleaned_path=()
+  for path_entry in $path; do
+    case "$path_entry" in
+      "$HOME/.nix-profile/bin"|/nix/store/*|/nix/var/nix/profiles/*) ;;
+      *) cleaned_path+=("$path_entry") ;;
+    esac
+  done
+  path=("${cleaned_path[@]}")
+  unset cleaned_path path_entry
+fi
+path=("$HOME/.cargo/bin" "$HOME/.bun/bin" "$HOME/.pyenv/bin" $path)

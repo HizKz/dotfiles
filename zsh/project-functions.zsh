@@ -1,3 +1,11 @@
+codex() {
+  if [[ "${HERDR_ENV:-}" == 1 ]]; then
+    command codex -c shell_environment_policy.inherit=all "$@"
+  else
+    command codex "$@"
+  fi
+}
+
 _select_ghq_repository() {
   local query="${*:-}"
   ghq list --full-path |
