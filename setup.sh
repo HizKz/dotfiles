@@ -173,6 +173,7 @@ check_lazygit_config_dir
 check_codex_history_config_dir
 
 if [ "$mode" != remove ]; then
+	check_source "$repo_dir/nvim"
 	check_source "$repo_dir/wezterm"
 	check_source "$repo_dir/karabiner"
 	check_source "$repo_dir/starship/starship.toml"
@@ -180,6 +181,7 @@ if [ "$mode" != remove ]; then
 	check_source "$repo_dir/lazygit/config.yml"
 	check_source "$repo_dir/codex-history/config.toml"
 
+	check_apply_target "$repo_dir/nvim" "$config_dir/nvim"
 	check_apply_target "$repo_dir/wezterm" "$config_dir/wezterm"
 	check_apply_target "$repo_dir/karabiner" "$config_dir/karabiner"
 	check_apply_target "$repo_dir/starship/starship.toml" "$config_dir/starship.toml"
@@ -188,6 +190,7 @@ if [ "$mode" != remove ]; then
 	check_legacy_lazygit_target "$repo_dir/lazygit/config.yml"
 	check_apply_target "$repo_dir/codex-history/config.toml" "$codex_history_config_dir/config.toml"
 else
+	check_remove_target "$repo_dir/nvim" "$config_dir/nvim"
 	check_remove_target "$repo_dir/wezterm" "$config_dir/wezterm"
 	check_remove_target "$repo_dir/karabiner" "$config_dir/karabiner"
 	check_remove_target "$repo_dir/starship/starship.toml" "$config_dir/starship.toml"
@@ -221,6 +224,7 @@ if [ "$mode" = apply ]; then
 		mkdir -p "$codex_history_config_dir"
 	fi
 
+	create_link "$repo_dir/nvim" "$config_dir/nvim"
 	create_link "$repo_dir/wezterm" "$config_dir/wezterm"
 	create_link "$repo_dir/karabiner" "$config_dir/karabiner"
 	create_link "$repo_dir/starship/starship.toml" "$config_dir/starship.toml"
@@ -231,6 +235,7 @@ if [ "$mode" = apply ]; then
 	echo "setup complete"
 	echo "note: restart Karabiner-Elements if karabiner settings are not reloaded"
 else
+	remove_link "$repo_dir/nvim" "$config_dir/nvim"
 	remove_link "$repo_dir/wezterm" "$config_dir/wezterm"
 	remove_link "$repo_dir/karabiner" "$config_dir/karabiner"
 	remove_link "$repo_dir/starship/starship.toml" "$config_dir/starship.toml"

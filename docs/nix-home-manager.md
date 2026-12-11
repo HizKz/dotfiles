@@ -1,5 +1,10 @@
 # Nix / Home Manager 運用ガイド
 
+> **履歴:** Nixストアは撤去済みです。この文書は旧構成の記録であり、
+> 掲載されたNixコマンドやHome Manager世代をそのまま実行・復元できません。
+> Zsh・Gitは直接リンクへ切り替え済みで、CLIはHomebrew版です。
+> 現状と残作業は [移行計画](nix-exit-plan.md) を参照してください。
+
 このリポジトリでは、CLIツールとNeovimをNixとHome Managerで管理しています。
 その他のアプリケーション設定は、引き続き`setup.sh`が作成する直接
 シンボリックリンクで管理します。
@@ -9,7 +14,7 @@
 | 対象 | 管理方法 |
 | --- | --- |
 | Git、gh、ghq、fzf、Herdr、jq、lazygit、marp-terminal、Neovim、spotify-player、Starship、Zoxide、Zsh、Oh My Zsh、delta、dotfiles CLI | Home Manager |
-| Neovim設定と開発ツール | Nixvim standalone package |
+| Neovim設定 | `setup.sh`によるリンクとlazy.nvim |
 | WezTerm、Karabiner、Starship、Herdr、lazygitの設定 | `setup.sh`によるシンボリックリンク |
 | GUIアプリ、Homebrew cask | Homebrew |
 | Flutter、Node.js、Pythonなどの言語環境 | 既存のバージョン管理ツール |
@@ -24,7 +29,8 @@ lock済みのNixpkgs unstableから取得しています。これにより、構
 flake.nix   NixpkgsとHome Managerの入力、apple用構成の入口
 flake.lock  取得する依存リビジョンの固定
 home.nix    Home Managerで導入するCLIとユーザー設定
-nixvim/     Nixvimの本体、プラグイン、LSP設定
+nvim/       lazy.nvimによるNeovim設定
+nixvim/     旧Nixvim設定と並行検証用package
 shell.nix   Zsh、Oh My Zsh、Starship、Zoxide、fzfの設定
 setup.sh    ~/.config以下の設定リンクを作成・解除
 ```
@@ -315,10 +321,8 @@ Nixのactivationは、既存の設定リンクを管理しません。リンク�
 ~/Library/Application Support/codex-history/config.toml
 ```
 
-NeovimはNixvim packageへ移行したため、`setup.sh`ではリンクしません。旧LazyVim
-構成へのリンクが残っている場合は、`readlink ~/.config/nvim`がこのリポジトリの
-削除済み`nvim`ディレクトリを示すことを確認してから、`unlink ~/.config/nvim`で
-リンクだけを解除します。並行検証には`nix run .#nixvim`を使用します。
+Neovim設定は`setup.sh`で`~/.config/nvim`へリンクします。既存の別のファイルや
+リンクは上書きしません。旧Nixvimの並行検証には`nix run .#nixvim`を使用します。
 
 Herdrは`~/.config/herdr`へログも保存するため、ディレクトリ全体ではなく
 `config.toml`だけをリンクします。`./setup.sh --remove`を実行しても、ログが

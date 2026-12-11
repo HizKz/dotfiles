@@ -15,6 +15,15 @@ fail() {
 
 mkdir -p "$first_repository" "$second_repository"
 : >"$herdr_log"
+mkdir -p "$fixture_root/bin"
+cat >"$fixture_root/bin/codex" <<'EOF'
+#!/bin/sh
+printf '<%s>\n' "$@" > "$CODEX_FIXTURE_LOG"
+exit "${CODEX_FIXTURE_STATUS:-0}"
+EOF
+chmod +x "$fixture_root/bin/codex"
+export CODEX_FIXTURE_LOG="$fixture_root/codex.log"
+export PATH="$fixture_root/bin:$PATH"
 
 ghq() {
   printf '%s\n' "$first_repository" "$second_repository"
@@ -35,6 +44,22 @@ herdr() {
 }
 
 source "$project_functions"
+
+HERDR_ENV=1
+codex resume 'a session'
+[[ "$(<"$CODEX_FIXTURE_LOG")" == $'<-c>\n<shell_environment_policy.inherit=all>\n<resume>\n<a session>' ]] ||
+  fail "codex did not forward the Herdr workaround and arguments"
+unset HERDR_ENV
+codex resume 'a session'
+[[ "$(<"$CODEX_FIXTURE_LOG")" == $'<resume>\n<a session>' ]] ||
+  fail "codex changed arguments outside Herdr"
+export CODEX_FIXTURE_STATUS=17
+if codex; then
+  fail "codex did not preserve the failure status"
+else
+  [[ $? == 17 ]] || fail "codex changed the failure status"
+fi
+unset CODEX_FIXTURE_STATUS
 
 FZF_SELECTION=$second_repository
 cproj

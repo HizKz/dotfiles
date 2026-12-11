@@ -6,7 +6,7 @@
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
     herdr = {
-      url = "github:ogulcancelik/herdr/v0.7.4";
+      url = "github:herdrdev/herdr/v0.9.5";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
@@ -257,6 +257,7 @@
               zsh -n zsh/project-functions.zsh tests/project-functions.zsh
               shellcheck \
                 setup.sh \
+                pi/setup.sh \
                 karabiner/add-o24-keyboard.sh \
                 scripts/dotfiles \
                 tests/setup.sh \
@@ -266,6 +267,7 @@
                 tests/fixtures/managed-command
               shfmt -d \
                 setup.sh \
+                pi/setup.sh \
                 karabiner/add-o24-keyboard.sh \
                 scripts/dotfiles \
                 tests/setup.sh \
@@ -274,6 +276,7 @@
                 tests/fixtures/home-manager \
                 tests/fixtures/managed-command
 
+              find pi -name '*.json' -type f -exec jq empty {} +
               find karabiner -name '*.json' -type f -exec jq empty {} +
               taplo check .stylua.toml herdr/config.toml codex-history/config.toml
               yamllint -c .yamllint.yml .yamllint.yml lazygit/config.yml
@@ -293,12 +296,16 @@
 
               touch "$out"
             '';
-        setup = pkgsStable.runCommand "dotfiles-setup-check" { } ''
-          export TMPDIR="$PWD/tmp"
-          mkdir -p "$TMPDIR"
-          ${pkgsStable.dash}/bin/dash ${./tests/setup.sh} ${./.}
-          touch "$out"
-        '';
+        setup =
+          pkgsStable.runCommand "dotfiles-setup-check" { nativeBuildInputs = [ pkgsStable.python3 ]; }
+            ''
+              export TMPDIR="$PWD/tmp"
+              mkdir -p "$TMPDIR"
+              ${pkgsStable.dash}/bin/dash ${./tests/setup.sh} ${./.}
+              python3 ${./.}/pi/tests/setup.py
+              python3 ${./.}/agent/test_setup.py
+              touch "$out"
+            '';
         dotfiles-cli =
           pkgsStable.runCommand "dotfiles-cli-check"
             {

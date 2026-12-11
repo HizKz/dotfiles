@@ -1,17 +1,17 @@
 # AGENTS.md
 
-このリポジトリは、macOS向けの個人用dotfilesです。CLIとZshはNixおよび
-Home Managerで、NeovimはNixvim、その他のアプリケーション設定は`setup.sh`が作成する直接
-シンボリックリンクで管理します。
+このリポジトリは、macOS向けの個人用dotfilesです。CLIはHomebrew、Zsh・Gitと
+アプリ設定は直接リンク、Neovimはlazy.nvimで管理します。NixとHome Managerは
+撤去済みで、旧設定は移行履歴として残しています。
 
 ## 管理境界
 
-- CLIパッケージは原則として`pkgsUnstable`を使用し、Home Manager本体と基本
-  モジュールは安定版へ固定する。
-- Zshの共通設定は`shell.nix`へ置き、端末・仕事固有の設定は
+- CLIは`Brewfile`で管理し、撤去するNix固有CLIの代替は必須としない。
+- Zshの共通設定は`zsh/`へ置き、端末・仕事固有の設定は
   `~/.config/zsh/local.zsh`へ置く。後者をリポジトリへ追加しない。
-- Neovimはflakeが生成するNixvim packageをHome Managerで導入する。WezTerm、
+- Neovimは`nvim/`のlazy.nvim設定を使う。WezTerm、
   Karabiner、Starship、Herdr、lazygit、codex-historyの設定リンクは`setup.sh`で管理する。
+- 旧Home Manager設定は直接リンクと競合するため、移行完了までそのまま`switch`しない。
 - `home.stateVersion`は互換性の基準なので、パッケージ更新に合わせて変更しない。
 - `flake.lock`を手動編集しない。
 
@@ -38,14 +38,12 @@ Home Managerで、NeovimはNixvim、その他のアプリケーション設定�
 
 ## 検証
 
-通常の変更では、flake内の静的検査、Nixvim、Home Manager activation、
-CLI fixture、`setup.sh` fixtureをまとめて実行する。
+通常の変更では、非Nixの移行チェックを実行する。
 
 ```sh
-nix run .#check
+./scripts/check-brew
 ```
 
-`dotfiles`がまだHome Managerへ導入されていないbootstrap中は、代わりに
-`nix flake check`と`./setup.sh --dry-run`を実行する。Zsh設定を変更した場合は、
-新しいログインシェルで`ZDOTDIR`、主要コマンドの参照先、補完とキーバインドを
-確認する。
+Raycast extensionを変更した場合は`cd raycast/ghq-herdr && npm test && npm run typecheck`を
+実行する。Zsh設定を変更した場合は、新しいログインシェルで`ZDOTDIR`、主要コマンドの
+参照先、補完とキーバインドを確認する。

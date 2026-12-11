@@ -26,6 +26,7 @@ DOTFILES_HOME=$fixture_home "$repo_dir/setup.sh" --dry-run >/dev/null
 DOTFILES_HOME=$fixture_home "$repo_dir/setup.sh" >/dev/null
 
 assert_link "$repo_dir/wezterm" "$fixture_home/.config/wezterm"
+assert_link "$repo_dir/nvim" "$fixture_home/.config/nvim"
 assert_link "$repo_dir/karabiner" "$fixture_home/.config/karabiner"
 assert_link "$repo_dir/starship/starship.toml" "$fixture_home/.config/starship.toml"
 assert_link "$repo_dir/herdr/config.toml" "$fixture_home/.config/herdr/config.toml"
@@ -38,6 +39,7 @@ DOTFILES_HOME=$fixture_home "$repo_dir/setup.sh" >/dev/null
 DOTFILES_HOME=$fixture_home "$repo_dir/setup.sh" --remove >/dev/null
 
 [ ! -L "$fixture_home/.config/wezterm" ] || fail "remove left the WezTerm link"
+[ ! -L "$fixture_home/.config/nvim" ] || fail "remove left the Neovim link"
 [ -d "$fixture_home/.config/herdr" ] || fail "remove deleted the Herdr state directory"
 
 mkdir -p "$fixture_home/.config"
