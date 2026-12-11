@@ -2,7 +2,6 @@
   dotfilesCli,
   herdrPackage,
   marpTerminal,
-  nixvimPackage,
   pkgsUnstable,
   ...
 }:
@@ -45,13 +44,42 @@ in
       jq
       lazygit
       marpTerminal
-      nixvimPackage
+      neovim
+      bash-language-server
+      delve
+      fd
+      gofumpt
+      golangci-lint
+      gomodifytags
+      gopls
+      gotools
+      impl
+      lua-language-server
+      nil
+      nixfmt
+      prettier
+      pyright
+      ripgrep
+      ruff
+      shellcheck
+      shfmt
+      stylua
+      taplo
+      typescript-language-server
+      vscode-langservers-extracted
+      vue-language-server
+      yaml-language-server
       spotifyPlayer
       herdrPackage
     ];
   };
 
   programs.home-manager.enable = true;
+
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+  };
 
   xdg = {
     enable = true;

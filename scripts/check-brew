@@ -1,0 +1,19 @@
+#!/bin/sh
+# Non-Nix checks for the migration candidates. Does not activate configuration.
+set -eu
+repo=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
+cd "$repo"
+git diff --check
+brew bundle check --file=Brewfile --no-upgrade
+fixture_dir=$(mktemp -d)
+trap 'rm -rf "$fixture_dir"' EXIT HUP INT TERM
+TMPDIR="$fixture_dir" zsh tests/project-functions.zsh "$repo/zsh/project-functions.zsh"
+sh tests/brew-shell.sh
+python3 tests/brew-shell-pty.py
+python3 tests/migrate-shell.py
+python3 tests/marp-terminal.py
+shellcheck tests/brew-shell.sh scripts/marp-terminal scripts/check-brew scripts/build-herdr-o24
+shfmt -d tests/brew-shell.sh scripts/marp-terminal scripts/check-brew
+shfmt -d -i 2 scripts/build-herdr-o24
+./setup.sh --dry-run
+printf '%s\n' 'Brew migration checks passed (interactive app tests still required).'

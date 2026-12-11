@@ -1,0 +1,67 @@
+#!/bin/sh
+# Build a pinned, separately named client without touching Homebrew or a server.
+set -eu
+repo=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
+version=0.9.5
+commit=2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01
+patch=$repo/patches/herdr-0.9.5-o24-copy.patch
+zig=${ZIG:-zig}
+command -v "$zig" >/dev/null 2>&1 || {
+  echo 'Zig 0.16.0 is required; set ZIG to its executable.' >&2
+  exit 1
+}
+[ "$("$zig" version)" = 0.16.0 ] || {
+  echo 'Zig 0.16.0 is required.' >&2
+  exit 1
+}
+command -v cargo >/dev/null 2>&1 || {
+  echo 'Rustup and Cargo are required.' >&2
+  exit 1
+}
+
+# Do not follow a symlink for the installation directory or replace an existing file.
+bin_dir=$HOME/.local/bin
+[ -d "$bin_dir" ] && [ ! -L "$bin_dir" ] || {
+  echo "Create a real directory first: $bin_dir" >&2
+  exit 1
+}
+target=$bin_dir/herdr-o24-$version
+[ ! -e "$target" ] && [ ! -L "$target" ] || {
+  echo "Refusing to overwrite: $target" >&2
+  exit 1
+}
+work=$(mktemp -d "${TMPDIR:-/tmp}/herdr-o24.XXXXXXXX")
+staged=''
+cleanup() {
+  rm -rf "$work"
+  [ -z "$staged" ] || rm -f "$staged"
+}
+trap cleanup EXIT HUP INT TERM
+git clone --quiet --depth 1 --branch "v$version" https://github.com/herdrdev/herdr.git "$work/src"
+[ "$(git -C "$work/src" rev-parse HEAD)" = "$commit" ] || {
+  echo 'Upstream commit mismatch; refusing build.' >&2
+  exit 1
+}
+git -C "$work/src" apply --check "$patch"
+git -C "$work/src" apply "$patch"
+target_dir=${CARGO_TARGET_DIR:-$work/target}
+case $target_dir in /*) ;; *)
+  echo 'CARGO_TARGET_DIR must be absolute.' >&2
+  exit 1
+  ;;
+esac
+(
+  cd "$work/src"
+  CARGO_TARGET_DIR=$target_dir ZIG=$zig cargo test --locked client::shell::tests::copy -- --test-threads=2
+  CARGO_TARGET_DIR=$target_dir ZIG=$zig cargo build --locked --release --bin herdr
+  [ "$("$target_dir/release/herdr" --version)" = "herdr $version" ]
+)
+# A hard link provides atomic no-clobber installation even if target appears mid-build.
+staged=$(mktemp "$bin_dir/.herdr-o24.XXXXXXXX")
+cp "$target_dir/release/herdr" "$staged"
+chmod 755 "$staged"
+ln "$staged" "$target" || {
+  echo "Could not install without overwriting $target" >&2
+  exit 1
+}
+printf 'Installed %s\nHomebrew and running Herdr servers were not modified.\n' "$target"

@@ -1,0 +1,146 @@
+diff --git a/src/client/shell/copy_mode.rs b/src/client/shell/copy_mode.rs
+index be5b63e..61b43e1 100644
+--- a/src/client/shell/copy_mode.rs
++++ b/src/client/shell/copy_mode.rs
+@@ -211,10 +211,10 @@ impl ClientShellState {
+             }
+             'v' | ' ' => self.begin_copy_selection(false),
+             'V' => self.begin_copy_selection(true),
+-            'h' => self.move_copy_cursor(0, -1, outcome),
+-            'j' => self.move_copy_cursor(1, 0, outcome),
+-            'k' => self.move_copy_cursor(-1, 0, outcome),
+-            'l' => self.move_copy_cursor(0, 1, outcome),
++            'k' | 'h' => self.move_copy_cursor(0, -1, outcome),
++            't' | 'j' => self.move_copy_cursor(1, 0, outcome),
++            'n' => self.move_copy_cursor(-1, 0, outcome),
++            's' | 'l' => self.move_copy_cursor(0, 1, outcome),
+             'g' => self.move_copy_history(true, outcome),
+             'G' => self.move_copy_history(false, outcome),
+             '0' => {
+@@ -228,7 +228,7 @@ impl ClientShellState {
+             }
+             '/' => self.open_copy_search(crate::api::schema::PaneCopySearchDirection::Forward),
+             '?' => self.open_copy_search(crate::api::schema::PaneCopySearchDirection::Backward),
+-            'n' => self.repeat_copy_search(false, outcome),
++            ';' => self.repeat_copy_search(false, outcome),
+             'N' => self.repeat_copy_search(true, outcome),
+             'w' => {
+                 self.request_copy_motion(crate::api::schema::PaneCopyMotion::NextWordStart, outcome)
+diff --git a/src/client/shell/render.rs b/src/client/shell/render.rs
+index 248216c..de25191 100644
+--- a/src/client/shell/render.rs
++++ b/src/client/shell/render.rs
+@@ -178,11 +178,11 @@ pub(super) fn render_mode_bar(
+                     segments.extend([
+                         (" COPY ".to_owned(), mode_style),
+                         (" ".to_owned(), base),
+-                        ("h/j/k/l w/b/e { }".to_owned(), key),
++                        ("k/t/n/s w/b/e { }".to_owned(), key),
+                         (" move  ".to_owned(), base),
+                         ("/ ?".to_owned(), key),
+                         (" search  ".to_owned(), base),
+-                        ("n/N".to_owned(), key),
++                        (";/N".to_owned(), key),
+                         (format!(" repeat{match_status}  "), base),
+                         ("v/space".to_owned(), key),
+                         (format!(" {select}  "), base),
+diff --git a/src/client/shell/tests/copy.rs b/src/client/shell/tests/copy.rs
+index 317950c..897dc6d 100644
+--- a/src/client/shell/tests/copy.rs
++++ b/src/client/shell/tests/copy.rs
+@@ -402,6 +402,68 @@ fn selection_edge_drag_requests_scroll_and_timer_continues_it() {
+     ));
+ }
+ 
++#[test]
++fn o24_copy_motion_is_local_to_copy_mode_and_search_accepts_text() {
++    let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
++    state.set_snapshot(Box::new(snapshot()));
++    let mut pane_surface = surface();
++    pane_surface.panes[0].scroll = Some(crate::protocol::PaneSurfaceScrollMetrics {
++        offset_from_bottom: 0,
++        max_offset_from_bottom: 20,
++        viewport_rows: 2,
++    });
++    state.set_pane_surface(pane_surface);
++    state.compose(106, 20).expect("composed frame");
++    let mut enter = ClientShellInput::default();
++    state.record_binding(
++        crate::input::KeybindMatch::Action(crate::input::KeybindAction::CopyMode),
++        &mut enter,
++    );
++    let start = state.copy_mode.as_ref().unwrap().cursor;
++    for ch in ['n', 's', 'k', 't'] {
++        state.handle_raw_events(vec![RawInputEvent::Key(crate::input::TerminalKey::new(
++            KeyCode::Char(ch),
++            KeyModifiers::empty(),
++        ))]);
++        let cursor = state.copy_mode.as_ref().unwrap().cursor;
++        match ch {
++            'n' => assert_eq!(cursor.row + 1, start.row),
++            's' => assert_eq!(cursor.col, start.col + 1),
++            'k' => assert_eq!(cursor.col, start.col),
++            't' => assert_eq!(cursor.row, start.row),
++            _ => unreachable!(),
++        }
++    }
++    for ch in ['/', 'k', 't', 'n', 's'] {
++        state.handle_raw_events(vec![RawInputEvent::Key(crate::input::TerminalKey::new(
++            KeyCode::Char(ch),
++            KeyModifiers::empty(),
++        ))]);
++    }
++    assert_eq!(
++        state
++            .copy_mode
++            .as_ref()
++            .unwrap()
++            .search_prompt
++            .as_ref()
++            .unwrap()
++            .query
++            .as_str(),
++        "ktns"
++    );
++    state.handle_raw_events(vec![RawInputEvent::Key(crate::input::TerminalKey::new(
++        KeyCode::Esc,
++        KeyModifiers::empty(),
++    ))]);
++    state.handle_raw_events(vec![RawInputEvent::Key(crate::input::TerminalKey::new(
++        KeyCode::Char('q'),
++        KeyModifiers::empty(),
++    ))]);
++    assert_eq!(state.mode, ClientShellMode::Terminal);
++    assert!(state.copy_mode.is_none());
++}
++
+ #[test]
+ fn keyboard_copy_mode_owns_cursor_selection_copy_and_scroll_restore() {
+     let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+@@ -849,7 +911,7 @@ fn copy_search_owns_prompt_repeat_highlights_selection_and_restore() {
+         KeyModifiers::empty(),
+     ))]);
+     let repeat = state.handle_raw_events(vec![RawInputEvent::Key(crate::input::TerminalKey::new(
+-        KeyCode::Char('n'),
++        KeyCode::Char(';'),
+         KeyModifiers::empty(),
+     ))]);
+     let [ClientShellAction::Endpoint { request, .. }] = &repeat.actions[..] else {
+@@ -2239,7 +2301,7 @@ fn copy_mode_repeat_during_projection_gap_stays_active() {
+             state.handle_input_bytes(b"V");
+         }
+         state.handle_raw_events(vec![RawInputEvent::Key(crate::input::TerminalKey::new(
+-            KeyCode::Char('k'),
++            KeyCode::Char('n'),
+             KeyModifiers::empty(),
+         ))]);
+ 
+@@ -2267,7 +2329,7 @@ fn copy_mode_repeat_during_projection_gap_stays_active() {
+             crossterm::event::KeyEventKind::Repeat
+         };
+         let moved = state.handle_raw_events(vec![RawInputEvent::Key(
+-            crate::input::TerminalKey::new(KeyCode::Char('k'), KeyModifiers::empty())
++            crate::input::TerminalKey::new(KeyCode::Char('n'), KeyModifiers::empty())
+                 .with_kind(kind),
+         )]);
+         assert!(moved.actions.iter().any(|action| matches!(

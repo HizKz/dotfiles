@@ -13,7 +13,7 @@ show_agent_labels_on_pane_borders = true
 rows = [["state_icon", "agent", "state_text"], ["workspace", "tab", "pane"]]
 
 [ui.sound]
-enabled = false
+enabled = true
 
 [experimental]
 kitty_graphics = true
