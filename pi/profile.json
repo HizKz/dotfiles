@@ -1,0 +1,38 @@
+{
+  "packages": [
+    "git:github.com/earendil-works/pi-review@f1de050504936046c0f85b21fec0e0a93ef394eb",
+    "npm:pi-codex-goal@0.7.8",
+    "npm:pi-subagents@0.90.0",
+    "npm:pi-compaction-recall@0.3.0",
+    "npm:pi-workspace-history@0.5.3",
+    "npm:pi-web-access@0.48.0",
+    "npm:pi-sessions@0.24.0"
+  ],
+  "settings": {
+    "quietStartup": "header",
+    "subagents": {
+      "disableBuiltins": true,
+      "defaultModel": "openai-codex/gpt-6.2-sol"
+    },
+    "sessions": {
+      "messaging": {
+        "enable": false
+      },
+      "subagents": {
+        "enable": false
+      },
+      "handoff": {
+        "enable": false
+      },
+      "ask": {
+        "enable": false
+      },
+      "autoTitle": {
+        "enable": false
+      },
+      "search": {
+        "enable": true
+      }
+    }
+  }
+}

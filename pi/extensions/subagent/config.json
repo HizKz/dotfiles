@@ -1,0 +1,10 @@
+{
+  "parallel": { "maxTasks": 2, "concurrency": 2 },
+  "globalConcurrencyLimit": 2,
+  "maxSubagentDepth": 1,
+  "worktreeProvider": "native",
+  "worktreeBaseDir": "~/.pi/worktrees",
+  "pinToolDeclarations": false,
+  "disabledFeatures": ["workflow-scripts", "session-sharing", "external-machines"],
+  "missions": { "enabled": false }
+}
