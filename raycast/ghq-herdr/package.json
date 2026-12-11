@@ -1,0 +1,39 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "ghq-herdr",
+  "version": "1.0.0",
+  "title": "ghq Herdr",
+  "description": "Create private GitHub repositories and open ghq repositories in Herdr.",
+  "icon": "folder.png",
+  "author": "hizkz",
+  "platforms": ["macOS"],
+  "categories": ["Developer Tools"],
+  "commands": [
+    {
+      "name": "open-repository",
+      "title": "Open Repository in Herdr",
+      "description": "Filter local ghq folders and switch to or create a Herdr workspace.",
+      "mode": "view",
+      "keywords": ["ghq", "folder", "repository", "wezterm"]
+    },
+    {
+      "name": "create-repository",
+      "title": "Create Repository",
+      "description": "Create a private GitHub repository, clone it with ghq, and open it in Herdr.",
+      "mode": "view",
+      "keywords": ["github", "ghq", "private", "herdr"]
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "2.15.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

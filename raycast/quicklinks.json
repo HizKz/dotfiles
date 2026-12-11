@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Search GitHub Repositories",
+    "link": "https://github.com/search?type=repositories&q={argument name=\"query\"}"
+  },
+  {
+    "name": "Search Go Packages",
+    "link": "https://pkg.go.dev/search?q={argument name=\"query\"}"
+  },
+  {
+    "name": "Search Flutter Packages",
+    "link": "https://pub.dev/packages?q={argument name=\"query\"}"
+  },
+  {
+    "name": "Flutter Documentation",
+    "link": "https://docs.flutter.dev/"
+  }
+]

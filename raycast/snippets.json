@@ -1,0 +1,10 @@
+[
+  {
+    "name": "ISO Date",
+    "text": "{date format=\"yyyy-MM-dd\"}"
+  },
+  {
+    "name": "Markdown Checklist Item",
+    "text": "- [ ] "
+  }
+]
